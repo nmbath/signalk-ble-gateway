@@ -62,13 +62,19 @@ Keys are never returned by the status API or web application.
 In the paths below, `<id>` stands for the device's configured **Signal K
 path**, which goes below the group: `1` gives `electrical.batteries.1`.
 
-Lynx Smart BMS voltage, current, state of charge, time remaining, consumed charge and
-temperature are published below `electrical.batteries.<id>`. The web
-application shows consumed capacity in Ah, BMS error, I/O status, and
-warning/alarm bit fields.
+Lynx Smart BMS voltage, current, state of charge, time remaining, consumed
+charge and temperature are published below `electrical.batteries.<id>`. The
+web application additionally shows BMS error, I/O status, and warning/alarm
+bit fields.
 
-Lynx publishes `electrical.batteries.<id>.capacity.consumedCharge` in coulombs,
-following the signalk-venus-plugin convention for /ConsumedAmphours.
+A BMV, SmartShunt or Lynx's consumed amp-hours are published as
+signalk-venus-plugin publishes them, in coulombs with Venus's sign (negative
+while charge has been taken out):
+
+```text
+electrical.batteries.<id>.capacity.consumedCharge
+```
+
 For example, −75.2 Ah corresponds to −270720 C. Zero is published and
 unavailable readings are omitted. Lynx BLE does not supply the separate
 history value used by Venus for dischargeSinceFull.

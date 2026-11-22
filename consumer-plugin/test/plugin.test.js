@@ -120,7 +120,9 @@ test('publishes identity once per change and reception with every reading', () =
 
   deliver({ mac, rssi: -74, manufacturerData: { 737: readout(0xa3a5, key) } })
   deliver({ mac, rssi: -75, manufacturerData: { 737: readout(0xa3a5, key) } })
-  const identities = deltas.filter(delta => delta.updates[0].meta)
+  // Readings can carry unit metadata too, so the identity is found by its paths
+  const isIdentity = delta => delta.updates[0].values.some(({ path }) => path.endsWith('.sensorType'))
+  const identities = deltas.filter(isIdentity)
   assert.equal(identities.length, 1)
   assert.deepEqual(valuesOf(identities[0]), {
     'sensors.11-22-33-44-55-66.name': 'Starter Battery',
@@ -130,7 +132,7 @@ test('publishes identity once per change and reception with every reading', () =
     'sensors.11-22-33-44-55-66.instance': 'starter',
     'electrical.batteries.starter.name': 'Starter Battery'
   })
-  const readings = deltas.filter(delta => !delta.updates[0].meta).map(valuesOf)
+  const readings = deltas.filter(delta => !isIdentity(delta)).map(valuesOf)
   assert.deepEqual(readings.map(values => values['sensors.11-22-33-44-55-66.RSSI']), [-74, -75])
   assert.match(readings[1]['sensors.11-22-33-44-55-66.lastSeen'], /^\d{4}-\d{2}-\d{2}T/)
   assert.equal(deltas.flatMap(delta => delta.updates[0].values).some(({ path }) => /\.ble\.|manufacturer/.test(path)), false)
@@ -138,7 +140,7 @@ test('publishes identity once per change and reception with every reading', () =
   // A newly advertised name changes the identity, so it is published again.
   deliver({ mac, rssi: -70, name: '12v Starter', manufacturerData: { 737: '0105000b27' } })
   deliver({ mac, rssi: -74, manufacturerData: { 737: readout(0xa3a5, key) } })
-  const latest = deltas.filter(delta => delta.updates[0].meta).at(-1)
+  const latest = deltas.filter(isIdentity).at(-1)
   assert.equal(valuesOf(latest)['sensors.11-22-33-44-55-66.advertisedName'], '12v Starter')
 })
 
@@ -190,11 +192,11 @@ for (const [model, record_type] of [['BMV/SmartShunt', 0x02], ['Lynx', 0x0a]]) {
 
     const expected = { stateOfCharge: 0.5, timeRemaining: 5400 }
     const zero = { stateOfCharge: 0, timeRemaining: 0 }
-    const lynx = record_type === 0x0a
-    const field = lynx ? 'consumedCharge' : 'dischargeSinceFull'
-    expected[field] = lynx ? -3600 : 3600
-    zero[field] = 0
-    assert.deepEqual(capacity(null, null, -42.1), { [field]: lynx ? -151560 : 151560 })
+    // Both publish consumed charge as signalk-venus-plugin does, negative
+    // while charge has been taken out
+    expected.consumedCharge = -3600
+    zero.consumedCharge = 0
+    assert.deepEqual(capacity(null, null, -42.1), { consumedCharge: -151560 })
     assert.deepEqual(capacity(50, 5400, -1), expected)
     assert.deepEqual(capacity(0, 0, -0), zero)
     assert.deepEqual(capacity(null, null, null), {})
@@ -459,6 +461,15 @@ test('publishes DC/DC converter voltages on charger paths', () => {
     { path: 'electrical.chargers.orionStart.chargerState', value: 'off' },
     { path: 'electrical.chargers.orionStart.chargerError', value: 'no_error' }
   ])
+})
+
+test('publishes consumed charge as signalk-venus-plugin does', () => {
+  const delta = measurementDelta({ id: 'house' }, {
+    record_type: 0x02,
+    measurements: { battery_voltage_v: 13.1, consumed_ah: -160.6 }
+  })
+  assert.deepEqual(delta.updates[0].values.find(v => v.path.endsWith('consumedCharge')),
+    { path: 'electrical.batteries.house.capacity.consumedCharge', value: -578160 })
 })
 
 test('publishes nothing for a record type without a path builder', () => {
