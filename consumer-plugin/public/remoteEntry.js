@@ -27,8 +27,10 @@
   var JUST_NOW_MAX_S = 5
   var KEY_PATTERN = /^[0-9a-fA-F]{32}$/
   // The path below a device's group, e.g. 1 for electrical.batteries.1 or
-  // 1.lithium.2 for electrical.batteries.1.lithium.2; a leading dot is ignored
-  var ID_PATTERN = /^\.?[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/
+  // 1.lithium.2 for electrical.batteries.1.lithium.2; a leading dot is ignored.
+  // As in Signal K, a segment may hold any character but a dot, so names such
+  // as "House Bank (400Ah)" are allowed; it may not start or end with a space.
+  var ID_PATTERN = /^\.?[^.\s](?:[^.]*[^.\s])?(?:\.[^.\s](?:[^.]*[^.\s])?)*$/
   var SECONDARY_GROUP = 'electrical.batteries'
   // Records whose device can be published as a DC-DC charger or an alternator
   var ROLE_RECORDS = ['dc_dc_converter', 'orion_xs']
@@ -292,7 +294,7 @@
     if (!id) {
       if (draft.needsPath !== false) errors.id = 'Enter the path, e.g. 1.'
     } else if (!ID_PATTERN.test(draft.id.trim())) {
-      errors.id = 'Use dot-separated letters, digits, - or _, e.g. 1 or 1.lithium.2.'
+      errors.id = 'Use dot-separated names without empty parts or spaces at either end, e.g. 1 or 1.lithium.2.'
     } else if (others.some(function (device) {
       var groups = groupsByMac.get(normalizeMac(device.mac)) || []
       return relativePath(device.id) === id && (!groups.length || !draftGroups.length ||
@@ -305,7 +307,7 @@
     }
     var secondary = relativePath(draft.secondaryBattery)
     if (secondary && !ID_PATTERN.test(draft.secondaryBattery.trim())) {
-      errors.secondaryBattery = 'Use dot-separated letters, digits, - or _, e.g. 2.'
+      errors.secondaryBattery = 'Use dot-separated names without empty parts or spaces at either end, e.g. 2.'
     } else if (secondary && secondary === id && draftGroups.indexOf(SECONDARY_GROUP) >= 0) {
       errors.secondaryBattery = 'Must differ from the device\'s own path.'
     }

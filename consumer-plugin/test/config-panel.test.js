@@ -76,13 +76,16 @@ test('fills a new device from what was heard', () => {
 test('validates the fields before saving', () => {
   const rows = panel.mergeRows([{ ...SENSE_ROW, group: 'electrical.batteries' }, { ...MPPT_ROW, group: 'electrical.solar' }], CONFIGURATION)
   const mppt = rows.find(row => row.mac === MPPT_ROW.mac)
-  const draft = { ...panel.draftFor(mppt, CONFIGURATION), name: ' ', id: 'a b', advertisementKey: 'abc', secondaryBattery: 'a..b' }
+  const draft = { ...panel.draftFor(mppt, CONFIGURATION), name: ' ', id: 'a. b', advertisementKey: 'abc', secondaryBattery: 'a..b' }
   assert.deepEqual(Object.keys(panel.validate(draft, CONFIGURATION, rows)).sort(),
     ['advertisementKey', 'id', 'name', 'secondaryBattery'])
   assert.match(panel.validate(draft, CONFIGURATION, rows).id, /dot-separated/)
   const valid = { ...draft, name: 'Solar', id: '1', advertisementKey: KEY.toUpperCase(), secondaryBattery: '' }
   assert.deepEqual(panel.validate(valid, CONFIGURATION, rows), {})
   assert.match(panel.validate({ ...valid, id: '' }, CONFIGURATION, rows).id, /Enter the path/)
+  // Signal K allows any character but a dot in a path segment
+  assert.deepEqual(panel.validate({ ...valid, id: '12VLithiumHouseBank (400Ah)' }, CONFIGURATION, rows), {})
+  assert.match(panel.validate({ ...valid, id: 'bank..1' }, CONFIGURATION, rows).id, /dot-separated/)
   // The name is the source of the data, so two devices cannot share it
   assert.match(panel.validate({ ...valid, name: 'starter battery' }, CONFIGURATION, rows).name, /Another device has this name/)
   // The same path below another group is a different path

@@ -11,3 +11,13 @@ test('describes the stored device configuration', () => {
     ['id', 'name', 'mac', 'advertisementKey', 'secondaryBattery', 'role', 'enabled'])
   assert.equal(CONFIG_SCHEMA.properties.discovered, undefined)
 })
+
+test('the path pattern accepts any segment without a dot, as Signal K does', () => {
+  const pattern = new RegExp(CONFIG_SCHEMA.properties.devices.items.properties.id.pattern)
+  for (const id of ['1', '.1.lithium.2', '12VLithiumHouseBank (400Ah)', 'house bank.starter']) {
+    assert.ok(pattern.test(id), id)
+  }
+  for (const id of ['', 'a..b', 'a.', ' a', 'a. b', 'a .b']) {
+    assert.ok(!pattern.test(id), id)
+  }
+})

@@ -23,7 +23,7 @@ const CONFIG_SCHEMA = Object.freeze({
             title: 'Signal K path',
             description: 'Path below the device\'s group: 1 for electrical.batteries.1, 1.lithium.2 for electrical.batteries.1.lithium.2',
             type: 'string',
-            pattern: '^\\.?[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*$'
+            pattern: '^\\.?[^.\\s](?:[^.]*[^.\\s])?(?:\\.[^.\\s](?:[^.]*[^.\\s])?)*$'
           },
           name: {
             title: 'Display name',
